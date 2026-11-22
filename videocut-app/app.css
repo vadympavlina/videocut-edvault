@@ -1227,7 +1227,7 @@ body[data-page="color"] .pv-bar .pv-tools{display:none}
 .sc-l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:6px}
 #scVec{width:132px;align-self:center}
 
-.clr-insp{padding:12px 14px 22px}
+.clr-insp{padding:12px 14px 22;pxmax-height: 100vh;overflow-y: auto;overflow-x: hidden;}
 .ci-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .ci-head>div{flex:1;min-width:0}.ci-head b{display:block;font-size:14px;font-weight:700}.ci-head small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ci-dot{width:12px;height:12px;border-radius:4px;flex:none}

@@ -22,6 +22,7 @@ import { initHistoryUi, openHistory } from './history-ui.js';
 import { initA11y } from './a11y.js';
 import { initView } from './viewctl.js';
 import { initAsr, openAsr, asrBusy } from './asr.js';
+import { initPhone } from './phone.js';
 import { initPwa, persistStorage, install as installApp, canInstall } from './pwa.js';
 import { initConvert, needsConvert, convertWithDialog, converting } from './convert.js';
 import { $, icon, hydrateIcons, paintRanges, initTips, initTheme, toast, fmt, openModal, closeModal, anyModalOpen, confirmDialog, downloadBlob, safeName, fmtBytes } from './ui.js';
@@ -452,10 +453,11 @@ $('btnShowInsp').addEventListener('click', () => { if (!S.sel) showProject(true)
 $('btnProj').addEventListener('click', () => { showProject(true); if (matchMedia('(max-width:980px)').matches) { document.body.classList.add('show-insp'); document.body.classList.remove('show-lib'); } setTimeout(() => document.querySelector('#inspector [data-pf="name"]')?.focus(), 0); });
 document.addEventListener('pointerdown', e => {
   if (!document.body.matches('.show-lib,.show-insp')) return;
-  if (e.target.closest('.lib,.insp,#btnShowLib,#btnShowInsp,.overlay')) return;
+  if (e.target.closest('.lib,.insp,#btnShowLib,#btnShowInsp,.overlay,#phoneBar,#sheetGrab')) return;
+  if (document.body.classList.contains('phone') && e.target.closest('.stage,#pvLayer')) return; // перегляд лишається робочим, поки відкрита шторка
   document.body.classList.remove('show-lib', 'show-insp');
 });
-if (window.matchMedia('(max-width: 980px)').matches) toast('Редактор найзручніший на комп’ютері з великим екраном', '', 4000);
+if (window.matchMedia('(max-width: 980px)').matches && !window.matchMedia('(pointer:coarse)').matches) toast('Редактор найзручніший на комп’ютері з великим екраном', '', 4000);
 
 // помилки, яких не передбачено: редактор лишається працювати, користувач бачить повідомлення (не частіше, ніж раз на 4 с)
 let lastErr = 0;
@@ -472,6 +474,7 @@ window.addEventListener('unhandledrejection', e => onErr(e.reason));
     toast('Збережений проєкт не вдалося відкрити, його копію збережено. Починаємо з порожнього.', 'err', 6000);
   }
   await takeHandoffIfAny();
+  initPhone();
   initPwa({ busy: () => isExporting(), importFiles, newProject: () => $('btnNew').click(), pickFiles }).catch(console.warn);
   syncTitle(); syncEmpty(); syncTransport(); syncHistory(); fitStage();
   if (duration() > 0) zoomFit(); else setZoom(60, 0);

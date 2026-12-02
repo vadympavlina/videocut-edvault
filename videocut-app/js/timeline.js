@@ -4,7 +4,7 @@ import { S, media, emit, on, layout, duration, clipDur, musicDur, snap, snapHit,
 import { thumbAt, PEAKS_RATE } from './media.js';
 import { isLayer } from './layer.js';
 import { addToTimeline, addLayerAt, addMarker, removeMarker, renameMarker, splitItem, splitAll } from './ops.js';
-import { seek } from './player.js';
+import { seek, pause } from './player.js';
 import { shiftGraphKf } from './color.js';
 import { shiftKf } from './kf.js';
 import { $, esc, icon, clamp, fmt, setHtml, paintRange, toast } from './ui.js';
@@ -24,6 +24,18 @@ const OV_LABEL = { video: 'Відео поверх', text: 'Текст', rect: '
 const OV_ICON = { video: 'pip', text: 'text', rect: 'rect', arrow: 'arrow', blur: 'blur', spot: 'spot', image: 'image', emoji: 'smile', progress: 'progress', adjust: 'sliders' };
 const TR_NAMES = { fade: 'Розчинення', black: 'Через чорне', slide: 'Зсув', wipe: 'Шторка', zoom: 'Наближення' };
 
+// режим телефона: курсор стоїть по центру, прокрутка таймлайна = перемотування
+let phoneMode = false, lastUserScroll = 0, pinch = null, lastPtr = 'mouse';
+const PAD = () => (phoneMode && scroll ? Math.round(scroll.clientWidth / 2) : 0);
+const svl = () => (scroll ? scroll.scrollLeft - PAD() : 0);
+export const isPhoneTimeline = () => phoneMode;
+export function setPhoneTimeline(on) {
+  if (phoneMode === !!on) return;
+  phoneMode = !!on;
+  document.body.classList.toggle('phone-tl', phoneMode);
+  if (!scroll) return;
+  render(); scroll.scrollLeft = phoneMode ? S.t * S.pps : 0; drawCanvases(); drawRuler();
+}
 let scroll, inner, lanes, heads, ruler, playheadEl, rangeEl, insertEl, hoverEl, snapEl;
 let vCanvas, aCanvas, v2Canvas;
 let v2Rows = 1, v2RowOf = new Map();
@@ -48,14 +60,46 @@ export function initTimeline() {
   on('marks', () => { placeRange(); drawRuler(); });
   on('silences', render);
   // прокрутка шле багато подій — мініатюри й лінійку малюємо раз на кадр
-  let scrollQueued = 0;
+  let scrollQueued = 0, snapT = 0;
   scroll.addEventListener('scroll', () => {
     heads.scrollTop = scroll.scrollTop;
+    if (phoneMode && !S.playing && !pinch) {
+      const t = scroll.scrollLeft / S.pps;
+      if (Math.abs(t - S.t) * S.pps > 1.5) {
+        lastUserScroll = performance.now();
+        seek(clamp(t, 0, duration()));
+        clearTimeout(snapT); snapT = setTimeout(() => { if (performance.now() - lastUserScroll > 150) scroll.scrollLeft = S.t * S.pps; }, 220);
+      }
+    }
     if (scrollQueued) return;
     scrollQueued = requestAnimationFrame(() => { scrollQueued = 0; drawCanvases(); drawRuler(); });
   }, { passive: true });
   window.addEventListener('resize', () => { render(); });
   scroll.addEventListener('wheel', onWheel, { passive: false });
+  // телефон: щипок змінює масштаб, дотик під час відтворення ставить на паузу, короткий дотик виділяє або перемотує
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  let pinchRaf = 0, pinchF = 1;
+  scroll.addEventListener('touchstart', e => {
+    if (!phoneMode) return;
+    if (S.playing) pause();
+    if (e.touches.length === 2) pinch = { d0: dist(e.touches), pps0: S.pps };
+  }, { passive: true });
+  scroll.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    pinchF = dist(e.touches) / pinch.d0;
+    if (!pinchRaf) pinchRaf = requestAnimationFrame(() => { pinchRaf = 0; if (pinch) setZoom(pinch.pps0 * pinchF); });
+  }, { passive: false });
+  const endPinch = e => { if (pinch && e.touches.length < 2) { pinch = null; lastUserScroll = performance.now(); } };
+  scroll.addEventListener('touchend', endPinch, { passive: true }); scroll.addEventListener('touchcancel', endPinch, { passive: true });
+  inner.addEventListener('pointerdown', e => { lastPtr = e.pointerType; }, true);
+  inner.addEventListener('click', e => {
+    if (!phoneMode || lastPtr !== 'touch' || drag) return;
+    const it = e.target.closest('.it');
+    if (it) { if (!lockedItem(it.dataset.kind, it.dataset.id)) select(it.dataset.kind, it.dataset.id); return; }
+    if (e.target.closest('.tl-ruler-wrap')) { seek(Math.max(0, timeAt(e))); return; }
+    select(null);
+  });
   inner.addEventListener('pointerdown', onDown);
   // режим «Ніж»: вертикальна лінія розрізу слідує за курсором миші (з прилипанням)
   const rz = document.createElement('i'); rz.className = 'razor-line'; rz.hidden = true; inner.appendChild(rz);
@@ -155,10 +199,10 @@ const sliderFromZoom = z => Math.round(100 * Math.log(z / ZMIN) / Math.log(ZMAX 
 const zoomFromSlider = v => ZMIN * Math.pow(ZMAX / ZMIN, v / 100);
 export function setZoom(pps, anchorT = S.t) {
   pps = clamp(pps, ZMIN, ZMAX);
-  const ax = anchorT * S.pps - scroll.scrollLeft;
+  const ax = anchorT * S.pps + PAD() - scroll.scrollLeft;
   S.pps = pps;
   render();
-  scroll.scrollLeft = Math.max(0, anchorT * pps - ax);
+  scroll.scrollLeft = Math.max(0, anchorT * pps + PAD() - ax);
   $('tlZoom').value = sliderFromZoom(pps); paintRange($('tlZoom'));
   drawCanvases(); drawRuler();
 }
@@ -172,11 +216,11 @@ function onWheel(e) {
   if (e.ctrlKey || e.metaKey) {
     e.preventDefault();
     const rect = scroll.getBoundingClientRect();
-    const t = (e.clientX - rect.left + scroll.scrollLeft) / S.pps;
+    const t = (e.clientX - rect.left + svl()) / S.pps;
     const pps = clamp(S.pps * Math.pow(1.0015, -e.deltaY), ZMIN, ZMAX);
     const ax = e.clientX - rect.left;
     S.pps = pps; render();
-    scroll.scrollLeft = Math.max(0, t * pps - ax);
+    scroll.scrollLeft = Math.max(0, t * pps + PAD() - ax);
     $('tlZoom').value = sliderFromZoom(pps); paintRange($('tlZoom'));
     drawCanvases(); drawRuler();
   } else if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
@@ -217,8 +261,8 @@ export function render() {
   const focusKey = fa && inner.contains(fa) ? fa.dataset.kind + ':' + fa.dataset.id : null;
   const p = S.project, pps = S.pps;
   const d = duration();
-  const width = Math.max(scroll.clientWidth, (d + 8) * pps);
-  inner.style.width = width + 'px';
+  const width = phoneMode ? Math.max(scroll.clientWidth / 2, d * pps + scroll.clientWidth / 2) : Math.max(scroll.clientWidth, (d + 8) * pps);
+  inner.style.width = width + 'px'; inner.style.marginLeft = PAD() ? PAD() + 'px' : '';
   const sel = S.sel;
   const selCls = (k, id) => (isSel(k, id) ? (sel && sel.kind === k && sel.id === id ? ' sel main' : ' sel') : '') + (drag && drag.moved && drag.group.some(g => g.kind === k && g.id === id) ? ' drag-src' : '');
   const hnd = '<i class="h h-l"></i><i class="h h-r"></i>';
@@ -328,6 +372,7 @@ function showSnap(at) {
 }
 
 function placePlayhead() {
+  if (phoneMode && performance.now() - lastUserScroll > 250 && !pinch && Math.abs(scroll.scrollLeft - S.t * S.pps) > 0.5) scroll.scrollLeft = S.t * S.pps;
   playheadEl.style.transform = `translateX(${S.t * S.pps}px)`;
 }
 function placeRange() {
@@ -339,6 +384,7 @@ function placeRange() {
   rangeEl.style.width = Math.max(1, Math.abs(x1 - x0)) + 'px';
 }
 function follow() {
+  if (phoneMode) return;
   const x = S.t * S.pps, w = scroll.clientWidth;
   if (x > scroll.scrollLeft + w - 60) scroll.scrollLeft = x - 80;
   else if (x < scroll.scrollLeft) scroll.scrollLeft = Math.max(0, x - 80);
@@ -347,7 +393,7 @@ function follow() {
 function sizeCanvas(c, h) {
   const dpr = Math.min(2, devicePixelRatio || 1);
   const w = scroll.clientWidth;
-  c.style.left = scroll.scrollLeft + 'px';
+  c.style.left = svl() + 'px';
   c.style.width = w + 'px'; c.style.height = h + 'px';
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const g = c.getContext('2d');
@@ -371,7 +417,7 @@ function drawWave(g, m, srcFrom, speed, x0, x1, top, h, color, pps) {
 
 function drawCanvases() {
   if (!vCanvas) return;
-  const sl = scroll.scrollLeft, w = scroll.clientWidth, pps = S.pps;
+  const sl = svl(), w = scroll.clientWidth, pps = S.pps;
   const gv = sizeCanvas(vCanvas, V_H);
   for (const l of layout()) {
     const x0 = l.start * pps - sl, x1 = l.end * pps - sl;
@@ -439,7 +485,7 @@ function g_clip(g, x, y, w, h, r) {
 function drawRuler() {
   if (!ruler) return;
   const g = sizeCanvas(ruler, RULER_H);
-  const sl = scroll.scrollLeft, w = scroll.clientWidth, pps = S.pps;
+  const sl = svl(), w = scroll.clientWidth, pps = S.pps;
   const cs = getComputedStyle(document.documentElement);
   const muted = cs.getPropertyValue('--muted').trim() || '#8a919e';
   const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800];
@@ -492,15 +538,28 @@ const lockedItem = (kind, id) => { const o = itemOf(kind, id); return !o || lane
 // маркери на лінійці
 const MK_HIT = 7;
 const markerAt = e => {
-  const r = ruler.getBoundingClientRect(), x = e.clientX - r.left + scroll.scrollLeft;
+  const r = ruler.getBoundingClientRect(), x = e.clientX - r.left + svl();
   let best = null, bd = MK_HIT;
   for (const m of S.project.markers || []) { const d = Math.abs(m.t * S.pps - x); if (d <= bd) { bd = d; best = m; } }
   return best;
 };
 
-function onDown(e) {
+function onDown(e, forced = false) {
   if (e.button !== 0) return;
   const it = e.target.closest('.it');
+  if (phoneMode && e.pointerType === 'touch' && !forced) {
+    // на телефоні палець гортає таймлайн; кліп тягнуть після довгого натискання, а краї (ручки) — одразу
+    const onH = e.target.classList.contains('h-l') || e.target.classList.contains('h-r');
+    if (!it) return;
+    if (!onH) {
+      const x0 = e.clientX, y0 = e.clientY, ev = e;
+      const cancel = () => { clearTimeout(tm); inner.removeEventListener('pointermove', mv); inner.removeEventListener('pointerup', cancel); inner.removeEventListener('pointercancel', cancel); };
+      const mv = m => { if (Math.hypot(m.clientX - x0, m.clientY - y0) > 8) cancel(); };
+      const tm = setTimeout(() => { cancel(); navigator.vibrate?.(12); const stop = t => t.cancelable && t.preventDefault(); inner.addEventListener('touchmove', stop, { passive: false }); setTimeout(() => inner.removeEventListener('touchmove', stop), 4000); onDown(ev, true); }, 380);
+      inner.addEventListener('pointermove', mv); inner.addEventListener('pointerup', cancel); inner.addEventListener('pointercancel', cancel);
+      return;
+    }
+  }
   if (S.razor && e.target.closest('.lane')) { // режим «Ніж»
     e.preventDefault();
     const t = Math.max(0, snap(timeAt(e), null, 8));

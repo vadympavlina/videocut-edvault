@@ -5,6 +5,7 @@ import { $, icon, toast } from './ui.js';
 import { showTab, showProject } from './panels.js';
 import { splitAt, duplicateSel, deleteSel, addOverlay } from './ops.js';
 import { setPhoneTimeline } from './timeline.js';
+import { setPage } from './color-ui.js';
 
 // телефон: вузький екран, або сенсорний до 900 пікселів завширшки, або сенсорний у горизонтальному положенні (низький)
 export const PHONE_Q = '(max-width:700px), (pointer:coarse) and (max-width:900px), (pointer:coarse) and (max-height:500px)';
@@ -14,8 +15,17 @@ const TOOLS = [
   ['elements', 'shapes', 'Елементи', 'lib', 'elements'],
   ['hide', 'blur', 'Приховати', 'act'],
   ['captions', 'cc', 'Субтитри', 'lib', 'captions'],
+  ['color', 'wand', 'Колір', 'act'],
   ['props', 'sliders', 'Параметри', 'insp'],
 ];
+// сторінка «Колір»: граф, рецепти й параметри вузла показуємо по одному, перегляд лишається зверху
+const COLOR_TABS = [
+  ['back', 'film', 'Монтаж'],
+  ['graph', 'grip', 'Вузли'],
+  ['recipes', 'sparkle', 'Рецепти'],
+  ['node', 'sliders', 'Вузол'],
+];
+const onColor = () => document.body.dataset.page === 'color';
 const ACTIONS = [
   ['split', 'split', 'Розділити'],
   ['dup', 'copy', 'Дублювати'],
@@ -29,6 +39,7 @@ let hasBar = false;
 export const isPhone = () => document.body.classList.contains('phone');
 
 function closeSheet() {
+  if (onColor() && document.body.dataset.ctab === 'node') { setColorTab('graph'); return; }
   document.body.classList.remove('show-lib', 'show-insp');
   sheet = null; paint();
 }
@@ -46,15 +57,17 @@ export function openSheet(kind, tab) {
 
 function paint() {
   if (!bar) return;
-  const hasSel = !!S.sel && !document.body.classList.contains('recording');
-  const mode = hasSel ? 'ctx' : 'tools';
+  const color = onColor();
+  const hasSel = !color && !!S.sel && !document.body.classList.contains('recording');
+  const mode = color ? 'color' : hasSel ? 'ctx' : 'tools';
   const key = mode + '|' + (sheet ? sheet.kind + sheet.tab : '');
   if (bar.dataset.key !== key) {
     bar.dataset.key = key; bar.dataset.mode = mode;
-    const list = hasSel ? ACTIONS : TOOLS;
+    const list = color ? COLOR_TABS : hasSel ? ACTIONS : TOOLS;
     bar.innerHTML = list.map(([id, ic, label]) => `<button type="button" class="pb-btn" data-act="${id}" aria-label="${label}"><span data-icon="${ic}"></span><i>${label}</i></button>`).join('');
     bar.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
   }
+  if (color) { const t = document.body.dataset.ctab || 'graph'; for (const b of bar.querySelectorAll('.pb-btn')) b.classList.toggle('on', b.dataset.act === t); return; }
   for (const b of bar.querySelectorAll('.pb-btn')) {
     const t = TOOLS.find(x => x[0] === b.dataset.act);
     const act = !hasSel && t ? sheet && sheet.kind === t[3] && (t[3] === 'insp' || sheet.tab === t[4]) : hasSel && b.dataset.act === 'props' && sheet && sheet.kind === 'insp';
@@ -62,9 +75,21 @@ function paint() {
   }
 }
 
+function setColorTab(tab) {
+  document.body.dataset.ctab = tab;
+  document.body.classList.toggle('show-insp', tab === 'node');
+  sheet = tab === 'node' ? { kind: 'insp', tab: 'node' } : null;
+  if (tab === 'node') grab.querySelector('b').textContent = 'Параметри вузла';
+  paint();
+}
 function onBar(e) {
   const b = e.target.closest('.pb-btn'); if (!b) return;
   const a = b.dataset.act, t = TOOLS.find(x => x[0] === a);
+  if (bar.dataset.mode === 'color') {
+    if (a === 'back') { document.body.dataset.ctab = 'graph'; document.body.classList.remove('show-insp'); sheet = null; return setPage('edit'); }
+    setColorTab(a); return;
+  }
+  if (bar.dataset.mode === 'tools' && a === 'color') return setPage('color');
   if (bar.dataset.mode === 'tools' && a === 'hide') { // розмиття чи піксельність: область з’являється на перегляді, параметри — у шторці
     if (!S.project.clips.length) return toast('Спершу додайте відео');
     closeSheet(); addOverlay('blur'); if (S.sel) openSheet('insp'); return;
@@ -85,6 +110,7 @@ function build() {
   document.body.append(grab, bar);
   bar.addEventListener('click', onBar);
   grab.querySelector('button').addEventListener('click', closeSheet);
+  new MutationObserver(() => { if (onColor()) { if (!document.body.dataset.ctab || document.body.dataset.ctab === 'node') setColorTab('graph'); else setColorTab(document.body.dataset.ctab); } else { document.body.classList.remove('show-insp'); sheet = null; delete document.body.dataset.ctab; paint(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-page'] });
   on('select', () => { paint(); if (sheet && sheet.kind === 'insp') grab.querySelector('b').textContent = S.sel ? 'Параметри' : 'Параметри проєкту'; });
   on('project', () => { if (S.sel && !document.querySelector('.it.sel')) paint(); });
 }

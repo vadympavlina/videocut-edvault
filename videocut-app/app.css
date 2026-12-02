@@ -1440,3 +1440,20 @@ body.phone .pv-layer .hd{width:24px;height:24px;margin:-12px 0 0 -12px;border-ra
 body.phone .pv-layer .hd::after{content:'';position:absolute;inset:-10px}
 /* Safari на iPhone збільшує сторінку, якщо поле менше 16 пікселів: на телефоні шрифт полів не менший */
 body.phone input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),body.phone select,body.phone textarea{font-size:16px}
+
+/* сторінка «Колір» на телефоні: перегляд зверху, під ним лише одна з частин — граф, рецепти або (шторкою) параметри вузла */
+body.phone[data-page=color] .stage-scroll{right:0}
+body.phone .cg{height:calc(var(--phone-tl) + 48px);min-height:0;flex-shrink:0}
+body.phone .cg-head{overflow-x:auto;scrollbar-width:none;gap:6px;min-width:0}
+body.phone .cg-head::-webkit-scrollbar{display:none}
+body.phone .cg-head>*{flex-shrink:0}
+body.phone .cg-clips{max-width:none;overflow:visible}
+body.phone .cg-clip{height:36px;min-width:40px}
+body.phone .cg-body{grid-template-columns:minmax(0,1fr)}
+body.phone[data-ctab=recipes] .cg-canvas,body.phone[data-ctab=recipes] .cg-hint{display:none}
+body.phone:not([data-ctab=recipes]) .cg-rec{display:none}
+body.phone .cg-rec{border-left:0}
+body.phone .cg-hint{display:none}
+body.phone[data-page=color] .scopes,body.phone[data-page=color] .vsplit{display:none!important}
+body.phone .clr-insp{max-height:none}
+@media(orientation:landscape){body.phone.land .cg{grid-column:2;grid-row:2;height:auto;border-top:0;border-left:1px solid var(--border)}}

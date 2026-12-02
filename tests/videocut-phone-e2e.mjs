@@ -97,6 +97,23 @@ await step('меню відкривається одним списком', asyn
   const d = await box(p, '.mb-dd'); assert.ok(d.r <= 392 && d.x >= 0);
   await p.keyboard.press('Escape'); await p.mouse.click(200, 300);
 });
+await step('сторінка «Колір»: граф, рецепти й параметри вузла по черзі, перегляд зверху', async () => {
+  if (await p.$('#phoneBar[data-mode=ctx]')) await p.tap('#phoneBar [data-act=done]');
+  await p.tap('#phoneBar [data-act=color]');
+  await p.waitForFunction(() => document.body.dataset.page === 'color');
+  assert.deepEqual(await p.$$eval('#phoneBar .pb-btn', e => e.map(x => x.dataset.act)), ['back', 'graph', 'recipes', 'node']);
+  const v = await box(p, '#pv'), cg = await box(p, '#cgPanel');
+  assert.ok(v.h > 120 && v.b <= cg.y + 1, 'перегляд має бути над графом');
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'сторінка «Колір» не має прокручуватись убік');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('cgRec')).display), 'none');
+  await p.tap('#phoneBar [data-act=recipes]');
+  assert.notEqual(await p.evaluate(() => getComputedStyle(document.getElementById('cgRec')).display), 'none');
+  await p.tap('#phoneBar [data-act=node]'); await p.waitForSelector('body.show-insp');
+  const sh = await box(p, '#clrInsp'); assert.ok(sh.h > 100 && (await box(p, '#pv')).b <= sh.y + 46);
+  await p.tap('#sheetGrab button'); await p.waitForFunction(() => !document.body.classList.contains('show-insp'));
+  await p.tap('#phoneBar [data-act=back]'); await p.waitForFunction(() => document.body.dataset.page === 'edit');
+  assert.ok(await p.$('#phoneBar [data-act=color]'));
+});
 await ctx.close();
 
 ({ ctx, p } = await open({ width: 844, height: 390 }));

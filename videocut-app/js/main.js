@@ -128,7 +128,7 @@ document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e
 }));
 
 // порожній стан перегляду
-function syncEmpty() { $('stageEmpty').hidden = S.project.clips.length > 0 || S.project.overlays.length > 0; }
+function syncEmpty() { const has = S.project.clips.length > 0 || S.project.overlays.length > 0; $('stageEmpty').hidden = has; document.body.classList.toggle('is-empty', !has); }
 on('project', syncEmpty);
 
 // ── імпорт файлів ──

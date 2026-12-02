@@ -1,6 +1,6 @@
 // Режим телефона (макет А): перегляд завжди зверху, під ним таймлайн із нерухомим курсором по центру,
 // знизу рядок інструментів. Бібліотека й параметри відкриваються знизу шторкою, перегляд при цьому лишається видно.
-import { S, on, select } from './state.js';
+import { S, on, select, outputSize } from './state.js';
 import { $, icon, toast } from './ui.js';
 import { showTab, showProject } from './panels.js';
 import { splitAt, duplicateSel, deleteSel, addOverlay } from './ops.js';
@@ -115,6 +115,16 @@ function build() {
   on('project', () => { if (S.sel && !document.querySelector('.it.sel')) paint(); });
 }
 
+// висота перегляду підлаштовується під кадр: широке відео не лишає порожнього чорного поля, а вертикальне отримує більше місця;
+// усе, що лишилось, віддаємо таймлайну
+function fitStage() {
+  const b = document.body;
+  if (!b.classList.contains('phone') || b.classList.contains('land')) { b.style.removeProperty('--stage-h'); return; }
+  const { W, H } = outputSize(), vh = innerHeight, w = innerWidth;
+  const want = Math.max(0.28 * vh, Math.min(0.5 * vh, w * H / W + 36));
+  const v = Math.round(want) + 'px';
+  if (b.style.getPropertyValue('--stage-h') !== v) { b.style.setProperty('--stage-h', v); requestAnimationFrame(() => window.dispatchEvent(new Event('vc-stage'))); }
+}
 export function initPhone() {
   const mq = matchMedia(PHONE_Q), land = matchMedia('(orientation:landscape)');
   const apply = () => {
@@ -123,8 +133,10 @@ export function initPhone() {
     document.body.classList.toggle('land', ph && land.matches);
     if (ph) { build(); paint(); } else { closeSheet(); }
     setPhoneTimeline(ph);
+    fitStage();
     window.dispatchEvent(new Event('resize')); // перегляд і таймлайн перераховують розміри
   };
+  on('project', fitStage); addEventListener('resize', fitStage);
   mq.addEventListener?.('change', apply); land.addEventListener?.('change', apply);
   apply();
 }

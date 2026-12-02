@@ -1474,3 +1474,34 @@ body.phone .hist-row{min-height:44px;padding:10px 12px;font-size:14px}
 body.phone .hist-list{max-height:55dvh}
 body.phone .mb-it{min-height:44px}
 @media(orientation:landscape){body.phone.land .overlay{align-items:center;padding:8px}body.phone.land .modal{max-width:560px;border-radius:16px;max-height:calc(100dvh - 16px);padding-bottom:20px;border:1px solid var(--border)}}
+
+/* ════════════ Телефон, друга редакція: пропорції, меню-шторка, порожній екран ════════════ */
+body.phone{--sheet-h:max(200px,calc(100dvh - 48px - env(safe-area-inset-top) - var(--stage-h,40dvh) - 64px - 46px - var(--bar-h) - env(safe-area-inset-bottom)))}
+body.phone .work{flex:0 0 auto}
+body.phone .center{flex:0 0 auto}
+body.phone .stage{flex:0 0 var(--stage-h,40dvh);height:var(--stage-h,40dvh)}
+body.phone .tl{flex:1 1 0;height:auto!important;min-height:140px}
+body.phone #btnExport .hide-sm{display:inline!important}
+body.phone .toast{top:auto;bottom:calc(var(--bar-h) + env(safe-area-inset-bottom) + 12px);transform:translate(-50%,12px)}
+body.phone .toast.show{transform:translate(-50%,0)}
+.pb-btn{flex:1 0 max(64px,18.5%)}
+/* порожній проєкт: лише запрошення додати відео, без таймлайна */
+body.phone.is-empty .tl,body.phone.is-empty .pv-bar{display:none}
+body.phone.is-empty .work,body.phone.is-empty .center{flex:1 1 auto;min-height:0}
+body.phone.is-empty .stage{flex:1 1 auto;height:auto}
+body.phone .stage-empty{justify-content:safe center;padding:28px 22px;gap:12px}
+body.phone .stage-empty .se-steps{display:none}
+body.phone .stage-empty .btn-lg{width:100%;max-width:340px;min-height:56px;font-size:16px;border-radius:14px}
+body.phone .stage-empty h2{font-size:24px}
+body.phone .stage-empty p{font-size:14.5px;line-height:1.5}
+/* меню: нижня шторка з великими рядками, без гарячих клавіш */
+body.phone .mb-dd{left:0!important;right:0!important;top:auto!important;bottom:0;width:100%;max-width:none;min-width:0;max-height:78dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:6px 8px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -12px 32px rgba(0,0,0,.45),0 0 0 100vmax rgba(0,0,0,.55);animation:none}
+body.phone .mb-sub{z-index:9510}
+body.phone .mb-it{min-height:52px;font-size:15px;padding:0 14px}
+body.phone .mb-k:not(:has(.ico)){display:none}
+body.phone .mb-head{padding:14px 14px 6px}
+body.phone .mb-sep{margin:6px 8px}
+/* вкладки бібліотеки вміщуються без обрізання */
+body.phone .lib-tabs .ico{display:none}
+body.phone .lib-tabs button{padding:0 2px;font-size:13.5px;justify-content:center}
+@media(orientation:landscape){body.phone.land .work,body.phone.land .center{flex:1 1 auto;min-height:0}body.phone.land .stage{flex:1 1 auto;height:auto}body.phone.land .tl{flex:none}}

@@ -13,11 +13,11 @@ const BASE = { ROW: 26, CC_H: 28, V_H: 58, V2_H: 44, A_H: 40 }, RULER_H = 22, BA
 let ROW = 26, CC_H = 28, V_H = 58, V2_H = 44, A_H = 40;
 // висота доріжок: низькі, звичайні, високі
 const LANE_SCALE = { s: 0.8, m: 1, l: 1.45 };
-export function setLaneSize(k) {
+export function setLaneSize(k, persist = true) {
   const f = LANE_SCALE[k] || 1;
   ROW = Math.round(BASE.ROW * f); CC_H = Math.round(BASE.CC_H * f); V_H = Math.round(BASE.V_H * f); V2_H = Math.round(BASE.V2_H * f); A_H = Math.round(BASE.A_H * f);
   document.documentElement.dataset.lanes = k in LANE_SCALE ? k : 'm';
-  try { localStorage.setItem('vc_lanes', k); } catch { /* не страшно */ }
+  if (persist) try { localStorage.setItem('vc_lanes', k); } catch { /* не страшно */ }
   if (scroll) render();
 }
 const OV_LABEL = { video: 'Відео поверх', text: 'Текст', rect: 'Рамка', arrow: 'Стрілка', blur: 'Приховати', spot: 'Прожектор', image: 'Зображення', emoji: 'Емодзі', progress: 'Прогрес', adjust: 'Корекція' };
@@ -33,6 +33,8 @@ export function setPhoneTimeline(on) {
   if (phoneMode === !!on) return;
   phoneMode = !!on;
   document.body.classList.toggle('phone-tl', phoneMode);
+  // на телефоні доріжки вищі: кліпи й мініатюри видно, по ним легше влучити пальцем
+  try { setLaneSize(phoneMode ? 'l' : (localStorage.getItem('vc_lanes') || 'm'), false); } catch { setLaneSize(phoneMode ? 'l' : 'm', false); }
   if (!scroll) return;
   render(); scroll.scrollLeft = phoneMode ? S.t * S.pps : 0; drawCanvases(); drawRuler();
 }

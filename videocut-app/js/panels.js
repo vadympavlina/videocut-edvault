@@ -526,7 +526,7 @@ function lookCards(c, m) {
 }
 
 // ── Текст і елементи ──
-const OV_NAMES = { video: 'Відео поверх', text: 'Текст', rect: 'Рамка', arrow: 'Стрілка', blur: 'Розмиття', spot: 'Прожектор', image: 'Зображення', emoji: 'Емодзі', progress: 'Прогрес-бар', adjust: 'Корекція кольору' };
+const OV_NAMES = { video: 'Відео поверх', text: 'Текст', rect: 'Рамка', arrow: 'Стрілка', blur: 'Приховати', spot: 'Прожектор', image: 'Зображення', emoji: 'Емодзі', progress: 'Прогрес-бар', adjust: 'Корекція кольору' };
 const OV_ICONS = { video: 'pip', text: 'text', rect: 'rect', arrow: 'arrow', blur: 'blur', spot: 'spot', image: 'image', emoji: 'smile', progress: 'progress', adjust: 'sliders' };
 const STYLES = [['shadow', 'Тінь'], ['outline', 'Контур'], ['box', 'Плашка'], ['none', 'Просто']];
 
@@ -623,10 +623,14 @@ function overlayPanel(o) {
       <p class="hint">${o.type === 'arrow' ? 'Тягніть кінці стрілки на перегляді.' : 'Тягніть рамку та її кути на перегляді.'}</p>`) +
       (o.type === 'rect' ? sec('Форма', `${range('radius', 'Кути', 0, 80, 1, o.radius ?? 16)}${seg('fill', 'Заливка', [['false', 'Немає'], ['true', 'Напівпрозора']], String(!!o.fill))}`) : '');
   } else if (o.type === 'blur') {
-    const st = o.strength || 20;
-    look = () => sec('Розмиття', `${seg('strength', 'Сила', [[10, 'Слабке'], [20, 'Середнє'], [40, 'Сильне']], [10, 20, 40].reduce((a, b) => (Math.abs(b - st) < Math.abs(a - st) ? b : a)))}
-      ${range('strength', 'Точна сила', 6, 60, 1, st)}${seg('pixel', 'Вигляд', [['false', 'Розмиття'], ['true', 'Пікселі']], String(!!o.pixel))}
-      <p class="hint">Перетягніть область на перегляді туди, де пароль, пошта чи обличчя, і змініть розмір за кути.</p>`);
+    const st = o.strength || 20, shape = o.shape || 'rect', here = keyHere('overlay', o);
+    look = () => sec('Приховати', `${seg('pixel', 'Ефект', [['false', 'Розмиття'], ['true', 'Піксельність']], String(!!o.pixel))}
+      ${seg('shape', 'Форма', [['ellipse', 'Овал'], ['rect', 'Прямокутник'], ['frame', 'Увесь кадр']], shape)}
+      ${range('strength', 'Сила', 6, 60, 1, st)}
+      <p class="hint">${shape === 'frame' ? 'Ефект закриває весь кадр.' : 'Перетягніть область на перегляді туди, де обличчя, пароль чи номер, і змініть розмір за кути.'}</p>`) +
+      (shape === 'frame' ? '' : sec('Рух за об’єктом', `<p class="hint">${hasKf(o) ? 'Перемотайте далі, пересуньте область на об’єкт і додайте точку. Між точками область рухається плавно.' : 'Область може йти за об’єктом: поставте точку тут, перемотайте, пересуньте область і поставте наступну.'}</p>
+        <div class="kfbar"><button type="button" class="btn btn-sm ${here ? 'btn-outline' : 'btn-primary'}" data-a="kfAdd">${icon('kf')}${here ? 'Прибрати точку тут' : 'Додати точку'}</button></div>
+        ${hasKf(o) ? `<div class="kflist">${o.kf.map(k => `<button type="button" class="kf-chip${here === k ? ' on' : ''}" data-a="kfGo" data-v="${k.t}">${fmt(k.t, true)}</button>`).join('')}</div>` : ''}`));
   } else if (o.type === 'spot') {
     const d = o.dim ?? 0.6;
     look = () => sec('Прожектор', `${seg('dim', 'Затемнення', [[0.4, 'Легке'], [0.6, 'Середнє'], [0.8, 'Сильне']], [0.4, 0.6, 0.8].reduce((a, b) => (Math.abs(b - d) < Math.abs(a - d) ? b : a)))}

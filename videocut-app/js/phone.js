@@ -1,9 +1,9 @@
 // Режим телефона (макет А): перегляд завжди зверху, під ним таймлайн із нерухомим курсором по центру,
 // знизу рядок інструментів. Бібліотека й параметри відкриваються знизу шторкою, перегляд при цьому лишається видно.
 import { S, on, select } from './state.js';
-import { $, icon } from './ui.js';
+import { $, icon, toast } from './ui.js';
 import { showTab, showProject } from './panels.js';
-import { splitAt, duplicateSel, deleteSel } from './ops.js';
+import { splitAt, duplicateSel, deleteSel, addOverlay } from './ops.js';
 import { setPhoneTimeline } from './timeline.js';
 
 // телефон: вузький екран, або сенсорний до 900 пікселів завширшки, або сенсорний у горизонтальному положенні (низький)
@@ -12,6 +12,7 @@ const TOOLS = [
   ['add', 'plus', 'Додати', 'lib', 'media'],
   ['text', 'text', 'Текст', 'lib', 'text'],
   ['elements', 'shapes', 'Елементи', 'lib', 'elements'],
+  ['hide', 'blur', 'Приховати', 'act'],
   ['captions', 'cc', 'Субтитри', 'lib', 'captions'],
   ['props', 'sliders', 'Параметри', 'insp'],
 ];
@@ -64,6 +65,10 @@ function paint() {
 function onBar(e) {
   const b = e.target.closest('.pb-btn'); if (!b) return;
   const a = b.dataset.act, t = TOOLS.find(x => x[0] === a);
+  if (bar.dataset.mode === 'tools' && a === 'hide') { // розмиття чи піксельність: область з’являється на перегляді, параметри — у шторці
+    if (!S.project.clips.length) return toast('Спершу додайте відео');
+    closeSheet(); addOverlay('blur'); if (S.sel) openSheet('insp'); return;
+  }
   if (bar.dataset.mode === 'tools' && t) return openSheet(t[3], t[4]);
   if (a === 'split') splitAt();
   else if (a === 'dup') duplicateSel();

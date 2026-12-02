@@ -236,7 +236,7 @@ export function addOverlay(type, extra = {}) {
   else if (type === 'progress') o = { ...base, start: 0, dur: Math.max(1, mainEnd() || duration() || 10), x: 0, y: 0.985, w: 1, h: 0.015, color: '#4F6BF4', fade: false };
   else if (type === 'rect') o = { ...base, x: 0.3, y: 0.3, w: 0.4, h: 0.3, color: '#ef4444', stroke: 8, radius: 16, fill: false };
   else if (type === 'arrow') o = { ...base, x: 0.28, y: 0.3, w: 0.18, h: 0.16 * W / H, color: '#ef4444', stroke: 10 };
-  else if (type === 'blur') o = { ...base, x: 0.35, y: 0.35, w: 0.3, h: 0.2, strength: 20, pixel: false, dur: 5 };
+  else if (type === 'blur') o = { ...base, x: 0.35, y: 0.35, w: 0.3, h: 0.2, strength: 20, pixel: false, shape: 'rect', dur: 5 };
   else if (type === 'spot') o = { ...base, x: 0.3, y: 0.25, w: 0.4, h: 0.45, dim: 0.62, shape: 'rect', dur: 5, fade: true };
   else if (type === 'adjust') o = { ...base, cg: extra.cg || newGraph(), amount: 1, fin: 0.3, fout: 0.3, above: false, dur: extra.dur || Math.min(5, Math.max(1, mainEnd() - base.start) || 5), fade: false };
   else if (type === 'image') {

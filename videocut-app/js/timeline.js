@@ -20,7 +20,7 @@ export function setLaneSize(k) {
   try { localStorage.setItem('vc_lanes', k); } catch { /* не страшно */ }
   if (scroll) render();
 }
-const OV_LABEL = { video: 'Відео поверх', text: 'Текст', rect: 'Рамка', arrow: 'Стрілка', blur: 'Розмиття', spot: 'Прожектор', image: 'Зображення', emoji: 'Емодзі', progress: 'Прогрес', adjust: 'Корекція' };
+const OV_LABEL = { video: 'Відео поверх', text: 'Текст', rect: 'Рамка', arrow: 'Стрілка', blur: 'Приховати', spot: 'Прожектор', image: 'Зображення', emoji: 'Емодзі', progress: 'Прогрес', adjust: 'Корекція' };
 const OV_ICON = { video: 'pip', text: 'text', rect: 'rect', arrow: 'arrow', blur: 'blur', spot: 'spot', image: 'image', emoji: 'smile', progress: 'progress', adjust: 'sliders' };
 const TR_NAMES = { fade: 'Розчинення', black: 'Через чорне', slide: 'Зсув', wipe: 'Шторка', zoom: 'Наближення' };
 

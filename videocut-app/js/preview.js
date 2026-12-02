@@ -131,7 +131,7 @@ function renderHandles() {
     } else {
       const b = boxOf(o);
       const x0 = Math.min(b.x, b.x + b.w), y0 = Math.min(b.y, b.y + b.h);
-      html = `<div class="selbox" style="left:${x0 * 100}%;top:${y0 * 100}%;width:${Math.abs(b.w) * 100}%;height:${Math.abs(b.h) * 100}%">` +
+      html = `<div class="selbox${o.type === 'blur' && o.shape === 'ellipse' ? ' ellipse' : ''}${o.type === 'blur' && o.shape === 'frame' ? ' frame' : ''}" style="left:${x0 * 100}%;top:${y0 * 100}%;width:${Math.abs(b.w) * 100}%;height:${Math.abs(b.h) * 100}%">` +
         ['nw', 'ne', 'sw', 'se'].map(h => `<i class="hd ${h}" data-h="${h}"></i>`).join('') +
         (o.type === 'text' ? '<i class="hd e side" data-h="e"></i><i class="hd w side" data-h="w"></i>' : '') +
         (isLayer(o) ? ['n', 's', 'e', 'w'].map(h => `<i class="hd ${h} side crop" data-h="${h}" data-tip="Обрізати"></i>`).join('') : '') + '</div>';

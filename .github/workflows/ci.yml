@@ -25,6 +25,7 @@ jobs:
           npm run test:e2e
           npm run test:pwa
           npm run test:phone
+          npm run test:blur
       - name: Сценарії (додавання файлів, групове перетягування, панелі, експорт, збереження)
         run: VC_SKIP="кожна кнопка" npm run test:scenarios
       - name: Колір (GPU проти CPU і сторінка «Колір»)

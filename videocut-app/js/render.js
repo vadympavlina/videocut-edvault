@@ -180,26 +180,54 @@ function drawArrow(ctx, o, W, H, k) {
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
 }
 
-let blurCanvas = null;
+// «Приховати»: розмиття або піксельність ділянки (овал, прямокутник чи весь кадр). Один код і для перегляду, і для експорту.
+let blurCanvas = null, blurTmp = null;
+function shapePath(ctx, shape, x, y, w, h) {
+  if (shape === 'ellipse') { ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); }
+  else roundRectPath(ctx, x, y, w, h, shape === 'frame' ? 0 : Math.min(w, h) * 0.08);
+}
 function drawBlur(ctx, o, W, H) {
+  const shape = o.shape === 'ellipse' || o.shape === 'frame' ? o.shape : 'rect';
   let x = Math.round(o.x * W), y = Math.round(o.y * H), w = Math.round(o.w * W), h = Math.round(o.h * H);
+  if (shape === 'frame') { x = 0; y = 0; w = W; h = H; }
   if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
   x = Math.max(0, x); y = Math.max(0, y); w = Math.min(W - x, w); h = Math.min(H - y, h);
   if (w < 2 || h < 2) return;
-  const strength = Math.max(4, o.strength || 18) * Math.min(W, H) / 1080;
-  const sw = Math.max(1, Math.round(w / strength)), sh = Math.max(1, Math.round(h / strength));
+  const k = Math.min(W, H) / 1080, strength = Math.max(4, o.strength || 18) * k;
   if (!blurCanvas) blurCanvas = document.createElement('canvas');
-  blurCanvas.width = sw; blurCanvas.height = sh;
+  if (o.pixel || !FILTERS_OK) {
+    // піксельність (або розмиття без підтримки фільтрів): зменшуємо область і розтягуємо без згладжування
+    const sw = Math.max(1, Math.round(w / strength)), sh = Math.max(1, Math.round(h / strength));
+    blurCanvas.width = sw; blurCanvas.height = sh;
+    const b = blurCanvas.getContext('2d');
+    b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high';
+    b.drawImage(ctx.canvas, x, y, w, h, 0, 0, sw, sh);
+    ctx.save(); shapePath(ctx, shape, x, y, w, h); ctx.clip();
+    ctx.imageSmoothingEnabled = !o.pixel;
+    ctx.drawImage(blurCanvas, 0, 0, sw, sh, x, y, w, h);
+    ctx.restore(); ctx.imageSmoothingEnabled = true;
+    return;
+  }
+  // справжнє гаусове розмиття: працюємо на зменшеній копії (швидко навіть на телефоні), краї кадру добудовуємо дзеркально, щоб не світлішали
+  const sigma = strength * 0.55, down = Math.max(1, Math.floor(sigma / 3));
+  const pad = Math.ceil(sigma * 2.5), px0 = Math.max(0, x - pad), py0 = Math.max(0, y - pad), px1 = Math.min(W, x + w + pad), py1 = Math.min(H, y + h + pad);
+  const cw = Math.max(1, Math.round((px1 - px0) / down)), ch = Math.max(1, Math.round((py1 - py0) / down));
+  const ew = Math.ceil(pad / down), E = ew * 2;
+  blurCanvas.width = cw + E; blurCanvas.height = ch + E;
   const b = blurCanvas.getContext('2d');
   b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high';
-  b.drawImage(ctx.canvas, x, y, w, h, 0, 0, sw, sh);
-  ctx.save();
-  roundRectPath(ctx, x, y, w, h, Math.min(w, h) * 0.08);
-  ctx.clip();
-  ctx.imageSmoothingEnabled = o.pixel ? false : true;
-  ctx.drawImage(blurCanvas, 0, 0, sw, sh, x, y, w, h);
+  b.drawImage(ctx.canvas, px0, py0, px1 - px0, py1 - py0, ew, ew, cw, ch);
+  // краї кадру дотягуємо останнім рядком пікселів, щоб розмиття на межі не світлішало
+  b.drawImage(blurCanvas, ew, ew, 1, ch, 0, ew, ew, ch); b.drawImage(blurCanvas, ew + cw - 1, ew, 1, ch, ew + cw, ew, ew, ch);
+  b.drawImage(blurCanvas, 0, ew, cw + E, 1, 0, 0, cw + E, ew); b.drawImage(blurCanvas, 0, ew + ch - 1, cw + E, 1, 0, ew + ch, cw + E, ew);
+  if (!blurTmp) blurTmp = document.createElement('canvas');
+  blurTmp.width = cw + E; blurTmp.height = ch + E;
+  const t = blurTmp.getContext('2d');
+  t.filter = `blur(${(sigma / down).toFixed(2)}px)`; t.drawImage(blurCanvas, 0, 0); t.filter = 'none';
+  ctx.save(); shapePath(ctx, shape, x, y, w, h); ctx.clip();
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(blurTmp, ew, ew, cw, ch, px0, py0, px1 - px0, py1 - py0);
   ctx.restore();
-  ctx.imageSmoothingEnabled = true;
 }
 
 export function drawOverlay(ctx, o, W, H, k, x = {}) {

@@ -1432,3 +1432,9 @@ body.phone .mcard,body.phone .chip,body.phone .seg button{min-height:40px}
   body.phone.land.show-lib .lib,body.phone.land.show-insp .insp{left:auto;width:min(46%,420px);top:calc(44px + env(safe-area-inset-top) + 46px);height:auto;bottom:calc(52px + env(safe-area-inset-bottom))}
   body.phone.land.show-lib #sheetGrab,body.phone.land.show-insp #sheetGrab{left:auto;width:min(46%,420px);bottom:auto;top:calc(44px + env(safe-area-inset-top));border-radius:0}
 }
+.pv-layer .selbox.ellipse{border-radius:50%}
+.pv-layer .selbox.frame{border-style:dashed}
+.pv-layer .selbox.frame .hd{display:none}
+/* телефон: ручки області на перегляді мають бути зручними для пальця */
+body.phone .pv-layer .hd{width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:7px}
+body.phone .pv-layer .hd::after{content:'';position:absolute;inset:-10px}

@@ -23,7 +23,7 @@ import { initA11y } from './a11y.js';
 import { initView } from './viewctl.js';
 import { initAsr, openAsr, asrBusy } from './asr.js';
 import { initPhone } from './phone.js';
-import { initPwa, persistStorage, install as installApp, canInstall } from './pwa.js';
+import { initPwa, persistStorage, install as installApp, canInstall, holdAwake } from './pwa.js';
 import { initConvert, needsConvert, convertWithDialog, converting } from './convert.js';
 import { $, icon, hydrateIcons, paintRanges, initTips, initTheme, toast, fmt, openModal, closeModal, anyModalOpen, confirmDialog, downloadBlob, safeName, fmtBytes } from './ui.js';
 
@@ -83,7 +83,14 @@ function syncTransport() {
 }
 on('time', syncTransport);
 on('project', syncTransport);
-on('play', () => { $('btnPlay').innerHTML = icon(S.playing ? 'pause' : 'play'); });
+let releaseAwake = null;
+on('play', () => {
+  $('btnPlay').innerHTML = icon(S.playing ? 'pause' : 'play');
+  if (S.playing && !releaseAwake) releaseAwake = holdAwake(); // екран телефона не гасне, поки йде відтворення
+  else if (!S.playing && releaseAwake) { releaseAwake(); releaseAwake = null; }
+});
+// вкладка прихована: відтворення зупиняємо, щоб не гріти телефон і не грати у фоні
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.playing) pause(); });
 const frame = () => 1 / (S.project.fps || 30);
 $('btnPlay').addEventListener('click', toggle);
 $('btnStart').addEventListener('click', () => seek(0));

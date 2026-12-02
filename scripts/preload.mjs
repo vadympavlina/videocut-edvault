@@ -11,7 +11,7 @@ const seen = new Set(), walk = f => {
   for (const m of src.matchAll(/(?:import|export)\s[^'"`]*?from\s*['"](\.[^'"]+)['"]|import\s*['"](\.[^'"]+)['"]/g)) walk(resolve(dirname(f), m[1] || m[2]));
 };
 walk(ENTRY);
-const links = [...seen].map(f => relative(ROOT, f)).sort().map(f => `<link rel="modulepreload" href="${f}">`).join('\n');
+const links = [...seen].map(f => relative(ROOT, f)).sort((a, b) => (/vendor/.test(b) - /vendor/.test(a)) || (a < b ? -1 : 1)).map(f => `<link rel="modulepreload" href="${f}">`).join('\n');
 const block = `<!-- preload -->\n${links}\n<!-- /preload -->`;
 const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
 const next = /<!-- preload -->[\s\S]*?<!-- \/preload -->/.test(html) ? html.replace(/<!-- preload -->[\s\S]*?<!-- \/preload -->/, block) : html.replace('<script type="module" src="videocut-app/js/main.js"></script>', block + '\n<script type="module" src="videocut-app/js/main.js"></script>');

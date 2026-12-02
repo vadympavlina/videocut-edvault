@@ -24,7 +24,7 @@ export function initPlayer(cv) {
 
 export function resizeCanvas(maxW, maxH) {
   const { W, H } = outputSize();
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(document.body.classList.contains('phone') ? 1.5 : 2, window.devicePixelRatio || 1); // телефон: менше точок — швидше й холодніше
   const z = S.view.zoom === 'fit' ? null : +S.view.zoom / 100;
   const r = z == null ? Math.min(maxW / W, maxH / H) : z;
   const cssW = Math.max(40, Math.floor(W * r)), cssH = Math.max(40, Math.floor(H * r));

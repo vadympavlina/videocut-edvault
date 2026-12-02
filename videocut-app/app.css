@@ -1438,3 +1438,5 @@ body.phone .mcard,body.phone .chip,body.phone .seg button{min-height:40px}
 /* телефон: ручки області на перегляді мають бути зручними для пальця */
 body.phone .pv-layer .hd{width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:7px}
 body.phone .pv-layer .hd::after{content:'';position:absolute;inset:-10px}
+/* Safari на iPhone збільшує сторінку, якщо поле менше 16 пікселів: на телефоні шрифт полів не менший */
+body.phone input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),body.phone select,body.phone textarea{font-size:16px}

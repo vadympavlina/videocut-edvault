@@ -1,6 +1,7 @@
 // Вікно експорту: вибір формату й якості, запуск, прогрес, скасування.
 import { S, media, on, emit, duration } from './state.js';
 import { pause } from './player.js';
+import { holdAwake } from './pwa.js';
 import { exportVideo, exportAudio, exportSize, detectCodecs, canExport } from './export.js';
 import { $, fmt, toast, openModal, confirmDialog, downloadBlob, safeName, fmtBytes } from './ui.js';
 
@@ -99,6 +100,7 @@ async function startExport() {
   $('exBar').style.width = '0%'; $('exPct').textContent = '0%'; $('exEta').textContent = 'Готуємо…';
   const ctrl = new AbortController();
   exporting = ctrl;
+  const release = holdAwake();
   const t0 = performance.now();
   const onProgress = (p, info) => {
     $('exBar').style.width = (p * 100).toFixed(1) + '%';
@@ -121,6 +123,6 @@ async function startExport() {
     $('exRun').hidden = true; $('exSetup').hidden = false;
     if (e.name === 'AbortError') toast('Експорт скасовано');
     else toast('Помилка експорту: ' + (e.message || e), 'err', 7000);
-  } finally { exporting = null; }
+  } finally { exporting = null; release(); }
 }
 window.addEventListener('beforeunload', e => { if (exporting) { e.preventDefault(); e.returnValue = ''; } });

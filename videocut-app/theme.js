@@ -5,6 +5,7 @@ window.__ccFontsReady = true; // шрифти для субтитрів лежа
     var t = localStorage.getItem('edvault-theme') || 'dark';
     var dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = dark ? '#1e1e1e' : '#1c2869';
   } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
   // старий редактор реєстрував service worker для FFmpeg — він більше не потрібен
   if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) {

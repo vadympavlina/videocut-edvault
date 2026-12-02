@@ -22,6 +22,7 @@ import { initHistoryUi, openHistory } from './history-ui.js';
 import { initA11y } from './a11y.js';
 import { initView } from './viewctl.js';
 import { initAsr, openAsr, asrBusy } from './asr.js';
+import { initPwa, persistStorage, install as installApp, canInstall } from './pwa.js';
 import { initConvert, needsConvert, convertWithDialog, converting } from './convert.js';
 import { $, icon, hydrateIcons, paintRanges, initTips, initTheme, toast, fmt, openModal, closeModal, anyModalOpen, confirmDialog, downloadBlob, safeName, fmtBytes } from './ui.js';
 
@@ -137,6 +138,7 @@ $('capInput').addEventListener('change', e => { const f = e.target.files[0]; e.t
 function pickFiles(target = '') { fileInput.dataset.target = target; fileInput.click(); }
 async function importFiles(files, { logo = false, layer = false, toTimeline = true } = {}) {
   let added = 0;
+  persistStorage();
   for (let f of files) {
     if (/\.(srt|vtt)$/i.test(f.name)) { await importCaptionFile(f); continue; }
     if (f.name.toLowerCase().endsWith(PROJ_EXT)) { await openProjectFile(f); continue; }
@@ -470,6 +472,7 @@ window.addEventListener('unhandledrejection', e => onErr(e.reason));
     toast('Збережений проєкт не вдалося відкрити, його копію збережено. Починаємо з порожнього.', 'err', 6000);
   }
   await takeHandoffIfAny();
+  initPwa({ busy: () => isExporting(), importFiles, newProject: () => $('btnNew').click(), pickFiles }).catch(console.warn);
   syncTitle(); syncEmpty(); syncTransport(); syncHistory(); fitStage();
   if (duration() > 0) zoomFit(); else setZoom(60, 0);
   requestDraw();
@@ -618,6 +621,7 @@ window.addEventListener('beforeunload', e => { if (isRecording() || asrBusy() ||
     { label: 'Довідка', items: [
       { label: 'Гарячі клавіші', ic: 'help', key: '?', run: () => openModal('helpModal') },
       { label: 'Які формати підтримуються', run: () => toast('Відео: MP4, MOV, WebM, MKV, а також AVI, WMV, MPG, FLV, 3GP, MTS і MOV з iPhone (H.265) чи ProRes — їх редактор перетворює автоматично. Фото: JPG, PNG, WebP, GIF. Звук: MP3, WAV, M4A, OGG.', '', 9000) },
+      { label: 'Встановити застосунок', ic: 'download', enabled: canInstall, run: installApp },
       { label: 'Як користуватися меню з клавіатури', key: 'F10', run: () => toast('F10 відкриває меню, стрілки — пересування, Enter — вибір, Esc — закрити', '', 6000) },
     ] },
   ]);

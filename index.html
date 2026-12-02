@@ -3,9 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Відеоредактор · Edvault</title>
-<meta name="theme-color" content="#1c2869">
+<meta name="theme-color" content="#1e1e1e">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Відеоредактор">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="icons/videocut.ico" sizes="32x32">
 <link rel="icon" href="icons/videocut.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/videocut-180.png">
@@ -44,6 +49,7 @@
 <link rel="modulepreload" href="videocut-app/js/preview.js">
 <link rel="modulepreload" href="videocut-app/js/projfile.js">
 <link rel="modulepreload" href="videocut-app/js/proxy.js">
+<link rel="modulepreload" href="videocut-app/js/pwa.js">
 <link rel="modulepreload" href="videocut-app/js/render.js">
 <link rel="modulepreload" href="videocut-app/js/reverse.js">
 <link rel="modulepreload" href="videocut-app/js/scopes.js">

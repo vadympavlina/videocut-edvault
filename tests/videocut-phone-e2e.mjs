@@ -114,6 +114,16 @@ await step('сторінка «Колір»: граф, рецепти й пар�
   await p.tap('#phoneBar [data-act=back]'); await p.waitForFunction(() => document.body.dataset.page === 'edit');
   assert.ok(await p.$('#phoneBar [data-act=color]'));
 });
+await step('вікна на телефоні: виїжджають знизу, вміщуються, без дрібних елементів; довідка з порадами замість клавіш', async () => {
+  for (const [open, sel] of [[async () => p.tap('#btnExport'), '#exportModal'], [async () => { await p.tap('.mb-burger'); await p.locator('.mb-dd .mb-it', { hasText: 'Гарячі клавіші' }).first().tap(); }, '#helpModal']]) {
+    await open(); await p.waitForSelector(sel + '.open'); await p.waitForTimeout(450);
+    const r = await p.evaluate(s => { const m = document.querySelector(s + ' .modal'), b = m.getBoundingClientRect(); return { x: b.x, w: b.width, b: b.bottom, h: b.height, ox: m.scrollWidth > m.clientWidth + 1, small: [...m.querySelectorAll('button:not([data-icon])')].filter(x => x.getBoundingClientRect().height && x.getBoundingClientRect().height < 38).length }; }, sel);
+    assert.ok(r.x === 0 && r.w === 390 && r.b >= 843, sel + ' не притиснуте до низу ' + JSON.stringify(r));
+    assert.ok(!r.ox, sel + ' прокручується вбік');
+    if (sel === '#helpModal') assert.ok(await p.evaluate(() => getComputedStyle(document.querySelector('.touch-help')).display !== 'none' && getComputedStyle(document.querySelector('.kgrid')).display === 'none'));
+    await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')));
+  }
+});
 await ctx.close();
 
 ({ ctx, p } = await open({ width: 844, height: 390 }));

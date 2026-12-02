@@ -1457,3 +1457,20 @@ body.phone .cg-hint{display:none}
 body.phone[data-page=color] .scopes,body.phone[data-page=color] .vsplit{display:none!important}
 body.phone .clr-insp{max-height:none}
 @media(orientation:landscape){body.phone.land .cg{grid-column:2;grid-row:2;height:auto;border-top:0;border-left:1px solid var(--border)}}
+
+/* телефон: вікна виїжджають знизу, елементи мають зручний розмір, поради замість гарячих клавіш */
+.only-phone,.touch-help{display:none}
+body.phone .only-phone{display:inline}body.phone .no-phone,body.phone .kgrid{display:none}
+body.phone .touch-help{display:grid;gap:10px;margin:4px 0 0;padding:0;list-style:none;font-size:14px;line-height:1.5;color:var(--text2)}
+body.phone .touch-help b{color:var(--text)}
+body.phone .overlay{align-items:flex-end;padding:0}
+body.phone .modal{max-width:none;border-radius:18px 18px 0 0;max-height:calc(100dvh - 16px - env(safe-area-inset-top));padding-bottom:calc(20px + env(safe-area-inset-bottom));border-left:0;border-right:0;border-bottom:0}
+body.phone .modal .btn:not(.btn-sm){min-height:44px}
+body.phone .modal .btn-sm{min-height:40px}
+body.phone .modal .input,body.phone .modal select{min-height:44px}
+body.phone .modal .check{min-height:44px;display:flex;align-items:center;gap:10px}
+body.phone input[type=checkbox],body.phone input[type=radio]{width:22px;height:22px;flex-shrink:0}
+body.phone .hist-row{min-height:44px;padding:10px 12px;font-size:14px}
+body.phone .hist-list{max-height:55dvh}
+body.phone .mb-it{min-height:44px}
+@media(orientation:landscape){body.phone.land .overlay{align-items:center;padding:8px}body.phone.land .modal{max-width:560px;border-radius:16px;max-height:calc(100dvh - 16px);padding-bottom:20px;border:1px solid var(--border)}}
